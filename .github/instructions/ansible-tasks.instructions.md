@@ -1,4 +1,5 @@
 ---
+name: Ansible Tasks
 description: "Use when writing Ansible tasks, playbooks, handlers, or shell tasks, changing files/templates, or handling OS differences in this dotfiles repo."
 applyTo: "roles/**/*.yaml, *.yaml, inventory/**/*"
 ---

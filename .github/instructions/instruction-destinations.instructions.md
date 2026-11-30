@@ -1,4 +1,5 @@
 ---
+name: Instruction Destinations
 description: "Use when recording a new instruction, skill, prompt, agent, or AGENTS.md rule in this dotfiles repo."
 applyTo: "**/*.instructions.md, **/SKILL.md, **/AGENTS.md"
 ---

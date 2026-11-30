@@ -32,5 +32,5 @@ description: "Keep module boundaries and function scope tight. Use when splittin
 ## Layout
 
 - Write guards as early returns; keep `else` for the cases that genuinely need it.
-- Declare a variable whose literal holds more than one field one field per line; a literal inside an expression may stay on one line.
+- Declare a variable whose literal holds more than one field with one field per line.
 - Put one blank line between the guard clause, setup, main loop, and return.

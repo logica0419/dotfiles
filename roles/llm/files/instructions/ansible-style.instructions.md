@@ -38,3 +38,9 @@ applyTo: "**/*.yaml, **/*.yml"
 
 - Use `ansible.builtin.shell`, not `ansible.builtin.command`, when the check needs a shell builtin.
 - Prefer POSIX form; set `args.executable: /bin/bash` only for Bash-specific syntax. Embedded shell code follows shell-style.
+
+## Command paths
+
+- Prefer `environment: PATH: "{{ check_os_brew_base_path }}/bin:{{ ansible_facts.env.PATH }}"` over absolute paths for Homebrew tools.
+- Keep OS standard commands (`launchctl`, `timeout`, `dpkg`) as bare names.
+- Use absolute paths only when `environment` cannot apply.
