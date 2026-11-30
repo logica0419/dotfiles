@@ -32,9 +32,8 @@ applyTo: "**/*.go, **/go.mod"
 ## Formatting
 
 - Collapse a `TrimSpace` + `TrimRight`/`Trim` pair into one line when it stays readable; keep `if !ok { return nil }` guards compact without extra blank lines.
-- Take a range element by address only to mutate it as `for i := range items { item := &items[i] }`.
-  - Keep read-only small values (`string`, `slice`, `map`, few-word `struct`) by value.
-  - Refer to read-only large values (containing `array`, over `~64B`) by index as `items[i]`.
+- Range over values for read-only access as `for _, v := range items`.
+  - Take an element by address as `for i := range items { item := &items[i] }` only to mutate it or to avoid copying a large value into a call, and only when the same element is referenced three times or more; fewer uses stay as `items[i]` directly.
   - Never take the address of the copy as `&v` in `for _, v := range items`.
   - Do not retain the pointer across a possible `append` reallocation.
 - Group declarations into a `var (...)` block wherever they can be grouped; write a single `var x T` only when they cannot.

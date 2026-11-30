@@ -13,7 +13,7 @@ description: "Write Markdown with one sentence per line in prose and bullets, an
 
 ## Bullets
 
-- Write one sentence per bullet, and keep each sentence as simple as the meaning allows; in Japanese prefer 体言止め over a full predicate.
+- Write one sentence per bullet, and keep each sentence as simple as the meaning allows; in Japanese, prefer using noun phrases instead of full sentences.
 - Nest actively: a long sentence broken by brackets or many commas and periods is usually semantically nested, so check it and split it into nested bullets where possible.
 - Make the text readable by separating the meaning through the nesting, not by long sentences.
 
