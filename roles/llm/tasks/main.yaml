@@ -4,7 +4,7 @@
     name: rtk
     state: present
 - name: Configure rtk
-  ansible.builtin.command: rtk init -g --copilot
+  ansible.builtin.command: rtk init -g --copilot --hook-only
   changed_when: false
 
 - name: Deploy agent skills
@@ -55,6 +55,11 @@
       loop:
         - .copilot
         - .copilot/instructions
+    - name: Deploy Copilot global instructions file
+      ansible.builtin.copy:
+        src: "copilot-instructions.md"
+        dest: "{{ ansible_facts.user_dir }}/.copilot/copilot-instructions.md"
+        mode: "0600"
     - name: Deploy Copilot instructions files
       ansible.builtin.copy:
         src: "instructions/{{ item }}"
@@ -72,7 +77,6 @@
         - naming-style.instructions.md
         - quote-style.instructions.md
         - typescript-style.instructions.md
-        - git-safety.instructions.md
         - github-actions.instructions.md
         - go-style.instructions.md
         - reuse-first.instructions.md
