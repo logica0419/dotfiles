@@ -35,10 +35,12 @@
       register: docker_kernel_link
       changed_when: false
     - name: Install recommended kernel
-      ansible.builtin.command: "{{ check_os_brew_base_path }}/bin/container system kernel set --recommended"
+      ansible.builtin.command: container system kernel set --recommended
       when: not docker_kernel_link.stat.exists
       changed_when: true
       become: false
+      environment:
+        PATH: "{{ check_os_brew_base_path }}/bin:{{ ansible_facts.env.PATH }}"
     - name: Check apiserver plist file
       ansible.builtin.stat:
         path: "{{ ansible_facts.user_dir }}/Library/Application Support/com.apple.container/apiserver/apiserver.plist"
@@ -62,7 +64,9 @@
       changed_when: true
       become: false
     - name: Verify container API readiness
-      ansible.builtin.command: timeout 15 {{ check_os_brew_base_path }}/bin/container list
+      ansible.builtin.command: timeout 15 container list
+      environment:
+        PATH: "{{ check_os_brew_base_path }}/bin:{{ ansible_facts.env.PATH }}"
       register: docker_container_readiness
       until: docker_container_readiness.rc == 0
       retries: 10
@@ -84,18 +88,24 @@
 - name: Configure socktainer Docker context
   block:
     - name: Check socktainer Docker context
-      ansible.builtin.command: "{{ check_os_brew_base_path }}/bin/docker context inspect socktainer"
+      ansible.builtin.command: docker context inspect socktainer
+      environment:
+        PATH: "{{ check_os_brew_base_path }}/bin:{{ ansible_facts.env.PATH }}"
       register: docker_socktainer_context
       failed_when: false
       changed_when: false
     - name: Create socktainer Docker context
       ansible.builtin.command: >-
-        {{ check_os_brew_base_path }}/bin/docker context create socktainer
+        docker context create socktainer
         --docker host=unix://{{ ansible_facts.user_dir }}/.socktainer/container.sock
+      environment:
+        PATH: "{{ check_os_brew_base_path }}/bin:{{ ansible_facts.env.PATH }}"
       when: docker_socktainer_context.rc != 0
       changed_when: true
     - name: Verify Docker daemon readiness
-      ansible.builtin.command: timeout 15 {{ check_os_brew_base_path }}/bin/docker --context socktainer info
+      ansible.builtin.command: timeout 15 docker --context socktainer info
+      environment:
+        PATH: "{{ check_os_brew_base_path }}/bin:{{ ansible_facts.env.PATH }}"
       register: docker_socktainer_readiness
       until: docker_socktainer_readiness.rc == 0
       retries: 10
@@ -111,11 +121,15 @@
       register: docker_adev_plugin
       changed_when: false
     - name: Install adevcontainer plugin
-      ansible.builtin.command: "{{ check_os_brew_base_path }}/bin/adevcontainer plugin --install"
+      ansible.builtin.command: adevcontainer plugin --install
+      environment:
+        PATH: "{{ check_os_brew_base_path }}/bin:{{ ansible_facts.env.PATH }}"
       when: not docker_adev_plugin.stat.exists
       changed_when: true
     - name: Verify container runtime
-      ansible.builtin.command: "{{ check_os_brew_base_path }}/bin/adevcontainer doctor"
+      ansible.builtin.command: adevcontainer doctor
+      environment:
+        PATH: "{{ check_os_brew_base_path }}/bin:{{ ansible_facts.env.PATH }}"
       changed_when: false
 
 - name: Deploy local docker helpers
@@ -142,12 +156,16 @@
 - name: Remove Lima remnants
   block:
     - name: Check Lima Docker context
-      ansible.builtin.command: "{{ check_os_brew_base_path }}/bin/docker context inspect lima-docker"
+      ansible.builtin.command: docker context inspect lima-docker
+      environment:
+        PATH: "{{ check_os_brew_base_path }}/bin:{{ ansible_facts.env.PATH }}"
       register: docker_lima_docker_context
       failed_when: false
       changed_when: false
     - name: Remove Lima Docker context
-      ansible.builtin.command: "{{ check_os_brew_base_path }}/bin/docker context rm lima-docker --force"
+      ansible.builtin.command: docker context rm lima-docker --force
+      environment:
+        PATH: "{{ check_os_brew_base_path }}/bin:{{ ansible_facts.env.PATH }}"
       when: docker_lima_docker_context.rc == 0
       changed_when: true
     - name: Remove Lima autostart entry

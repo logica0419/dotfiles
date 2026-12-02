@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
-# adev-dind: build a devcontainer image with adevcontainer, then start it as a Docker-in-Docker host via `container run`.
-# adevcontainer itself warn-skips privileged/docker-* features, so DinD needs this split: `up` for the image, `run` for the daemon.
+# adev-dind: build a devcontainer image with adevcontainer, then start it as a Docker host via `container run`.
+# adevcontainer itself warn-skips privileged/docker-* features, so the image lacks dockerd.
+# The host shares its socktainer socket into the guest (Docker outside of Docker).
+# Create-path hooks are suppressed during the managed build and replayed in the guest.
 set -euo pipefail
 
 usage() {
@@ -19,7 +21,7 @@ Usage:
   adev-dind purge [-w <workspace>] [--name <dind-name>] [--volumes]
 
 Commands:
-  up      Build image via `adevcontainer up`, then start DinD host and delete the managed container.
+  up      Build image with hooks suppressed, start DinD host, replay hooks, delete managed container.
   run     Start DinD host from managed container image, falling back to existing DinD host image.
   list    List DinD hosts labeled by `up`/`run`.
   start   Start a stopped DinD host.
@@ -117,6 +119,91 @@ dind_image() {
 # Print the runtime state of a container, or fail when missing.
 dind_state() {
   container inspect "$1" 2>/dev/null | jq -r 'if type == "array" then .[0] else . end | .status.state // "unknown"'
+}
+
+# Locate the devcontainer config for the workspace.
+config_path() {
+  if [ -f "$workspace/.devcontainer/devcontainer.json" ]; then
+    printf '%s' "$workspace/.devcontainer/devcontainer.json"
+  elif [ -f "$workspace/.devcontainer.json" ]; then
+    printf '%s' "$workspace/.devcontainer.json"
+  fi
+}
+
+# Run one hook value inside the DinD host.
+run_hook_value() {
+  hook_json="$1"
+  target="$2"
+  workdir="$3"
+  hook_user="$4"
+  kind="$(printf '%s' "$hook_json" | jq -r 'if type == "string" then "string" elif type == "array" then "argv" else "other" end')"
+  if [ "$kind" = "string" ]; then
+    body="$(printf '%s' "$hook_json" | jq -r '.')"
+    if [ -n "$hook_user" ]; then
+      container exec -w "$workdir" -u "$hook_user" "$target" sh -lc "$body"
+    else
+      container exec -w "$workdir" "$target" sh -lc "$body"
+    fi
+  elif [ "$kind" = "argv" ]; then
+    argv=()
+    while IFS= read -r -d '' arg; do
+      argv+=("$arg")
+    done < <(printf '%s' "$hook_json" | jq -j '.[] + "\u0000"')
+    if [ -n "$hook_user" ]; then
+      container exec -w "$workdir" -u "$hook_user" "$target" ${argv[@]+"${argv[@]}"}
+    else
+      container exec -w "$workdir" "$target" ${argv[@]+"${argv[@]}"}
+    fi
+  fi
+}
+
+# Run one lifecycle stage from the config.
+run_stage() {
+  stage="$1"
+  target="$2"
+  cfg="$3"
+  workdir="$4"
+  hook_user="$5"
+  val="$(jq -c --arg s "$stage" '.[$s] // empty' "$cfg")"
+  if [ -z "$val" ]; then
+    return 0
+  fi
+  kind="$(printf '%s' "$val" | jq -r 'if type == "string" then "string" elif type == "array" then "argv" elif type == "object" then "map" else "other" end')"
+  if [ "$kind" = "map" ]; then
+    pids=""
+    fail=0
+    for key in $(printf '%s' "$val" | jq -r 'keys[]'); do
+      entry="$(printf '%s' "$val" | jq -c --arg k "$key" '.[$k]')"
+      run_hook_value "$entry" "$target" "$workdir" "$hook_user" &
+      pids="$pids $!"
+    done
+    for pid in $pids; do
+      if ! wait "$pid"; then
+        fail=1
+      fi
+    done
+    if [ "$fail" -ne 0 ]; then
+      return 1
+    fi
+  elif [ "$kind" = "other" ]; then
+    return 0
+  else
+    run_hook_value "$val" "$target" "$workdir" "$hook_user"
+  fi
+}
+
+# Replay create-path hooks inside the DinD host.
+replay_hooks() {
+  target="$1"
+  cfg="$2"
+  workdir="$(jq -r '.workspaceFolder // empty' "$cfg")"
+  if [ -z "$workdir" ]; then
+    workdir="/workspaces/$(basename "$workspace")"
+  fi
+  hook_user="$(jq -r '.remoteUser // .containerUser // empty' "$cfg")"
+  for stage in onCreateCommand updateContentCommand postCreateCommand postStartCommand postAttachCommand; do
+    run_stage "$stage" "$target" "$cfg" "$workdir" "$hook_user"
+  done
 }
 
 # Default the DinD host name with labeled fallback.
@@ -282,7 +369,24 @@ if [ "$cmd" = "up" ]; then
 fi
 
 if [ -z "$managed_name" ] && [ "$cmd" = "up" ]; then
-  adevcontainer up -w "$workspace"
+  cfg_path="$(config_path || true)"
+  if [ -n "$cfg_path" ] && [ -f "$cfg_path" ]; then
+    backup="$(mktemp /tmp/adev-dind.XXXXXX)"
+    cp "$cfg_path" "$backup"
+    tmp_stripped="$(mktemp /tmp/adev-dind.XXXXXX)"
+    jq 'del(.onCreateCommand, .updateContentCommand, .postCreateCommand, .postStartCommand, .postAttachCommand) | .containerEnv = ((.remoteEnv // {}) + (.containerEnv // {})) | del(.remoteEnv)' "$backup" > "$tmp_stripped"
+    cp "$tmp_stripped" "$cfg_path"
+    rm -f "$tmp_stripped"
+    # Restore the original config even when the build fails.
+    # shellcheck disable=SC2064
+    trap "cp \"$backup\" \"$cfg_path\" 2>/dev/null || true" EXIT
+    adevcontainer up -w "$workspace"
+    cp "$backup" "$cfg_path"
+    rm -f "$backup"
+    trap - EXIT
+  else
+    adevcontainer up -w "$workspace"
+  fi
   managed_name="$(find_managed || true)"
 fi
 
@@ -317,14 +421,33 @@ if container inspect "$dind_name" >/dev/null 2>&1; then
   exit 1
 fi
 
-# DinD host needs dockerd in the image entrypoint.
-# Use a docker:dind-based image or a devcontainer with the docker feature.
+# Share the host docker socket so `docker` works inside the guest.
+# The image has no dockerd (docker-* features are warn-skipped), so this is DooD.
 # The managed container is deleted after up, so the image must stand alone.
+env_args=()
+cfg_path="$(config_path || true)"
+if [ -n "$cfg_path" ] && [ -f "$cfg_path" ]; then
+  while IFS= read -r env_line; do
+    if [ -n "$env_line" ]; then
+      env_args+=(-e "$env_line")
+    fi
+  done < <(jq -r '((.remoteEnv // {}) + (.containerEnv // {})) | to_entries[] | "\(.key)=\(.value|tostring)"' "$cfg_path" 2>/dev/null || true)
+fi
 container run -d --name "$dind_name" \
   --cap-add ALL --masked-path NONE --read-only-path NONE \
   -l "dev.adev-dind.workspace=${workspace}" \
   -v "${workspace}:/workspaces/$(basename "$workspace")" \
+  -v "$HOME/.socktainer/container.sock:/var/run/docker.sock" \
+  ${env_args[@]+"${env_args[@]}"} \
   ${extra[@]+"${extra[@]}"} "$image"
+
+# Replay suppressed hooks in the guest where docker works.
+if [ "$cmd" = "up" ]; then
+  cfg_path="$(config_path || true)"
+  if [ -n "$cfg_path" ] && [ -f "$cfg_path" ]; then
+    replay_hooks "$dind_name" "$cfg_path"
+  fi
+fi
 
 if [ "$cmd" = "up" ] && [ -n "$managed_name" ]; then
   adevcontainer delete --name "$managed_name" >/dev/null 2>&1 || true
