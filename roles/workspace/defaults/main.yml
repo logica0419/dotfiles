@@ -8,6 +8,8 @@ workspace_repos:
     dest: gopherconjp/gophercon.jp
   - repo: https://github.com/gopherconjp/portal.gophercon.jp.git
     dest: gopherconjp/portal.gophercon.jp
+  - repo: https://github.com/gopherconjp/gophercon-japan-2027.git
+    dest: gopherconjp/gophercon-japan-2027
 
   - repo: https://github.com/logica-oss/syndep.git
     dest: oss/syndep
