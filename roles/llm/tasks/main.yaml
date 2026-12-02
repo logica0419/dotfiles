@@ -34,28 +34,12 @@
         - coderabbit-review-loop
         - instruction-maintenance
     - name: Install explainer skills
-      ansible.builtin.shell:
-        executable: /bin/bash
-        cmd: |
-          set -eu -o pipefail
-          if ! command -v bunx >/dev/null 2>&1; then
-            echo "bunx not found" >&2
-            exit 1
-          fi
-          bunx --bun skills add mizchi/explainer --skill '*' -g -a github-copilot -y
+      ansible.builtin.command: bunx --bun skills add mizchi/explainer --skill '*' -g -a github-copilot -y
       changed_when: false
 
 - name: Install browse
   when: ansible_facts.system == "Darwin" or "microsoft" in (ansible_facts.kernel | lower)
-  ansible.builtin.shell:
-    executable: /bin/bash
-    cmd: |
-      set -eu -o pipefail
-      if ! command -v bunx >/dev/null 2>&1; then
-        echo "bunx not found" >&2
-        exit 1
-      fi
-      bunx --bun @opencode/browse install -y --no-modify-path
+  ansible.builtin.command: bunx --bun @opencode/browse install -y --no-modify-path --no-wait
   changed_when: false
 
 - name: Deploy Copilot instructions
