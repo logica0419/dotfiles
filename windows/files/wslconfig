@@ -1,6 +1,6 @@
 [wsl2]
 memory=28GB
-swap=0
+swap=16GB
 networkingMode=Mirrored
 [experimental]
 autoMemoryReclaim=gradual
