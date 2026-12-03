@@ -1,6 +1,7 @@
 # llm role
 
 - Manage user-scope global instructions and skills under `files/`; `~/.agents` distribution is owned here, not by the `rc` role.
+- Manage user-scope model routers under `files/model-routers/`; deploy every `*.model-router.yaml` to `~/.agents/model-routers/`.
 - Install all external skills (`explainer`, `explainer-book`, `first-reader`) via `bunx --bun skills add` on every run (no vendoring).
 - List every file under `files/` in `tasks/main.yaml`; an unregistered file is never installed.
 - Treat `files/` as the source and `~/.copilot/` as the deployed copy.

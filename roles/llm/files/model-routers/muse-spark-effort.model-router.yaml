@@ -1,0 +1,73 @@
+version: 1
+display-name: Muse Spark Auto Effort
+description: Muse Spark 1.3 Contributor fixed, effort auto-switched per turn.
+guidance: |
+  Judge by how uncertain the right answer is and how costly a miss is, not by topic or amount of work.
+  A short message can start a long investigation.
+  When a message asks for two kinds of work, send it to the route that does the heavier work, including when it also asks to find the cause first.
+switching: auto
+routes:
+  - name: quick
+    model: muse-spark-1.3-contributor
+    when: >-
+      Giving a quick answer or doing a small chore
+      that needs little investigation, such as a greeting,
+      a lookup, a translation, a commit,
+      or a fully specified mechanical edit.
+    examples:
+      - Fix this typo
+      - Translate this message
+      - TypeScriptのsatisfiesって何をするものか一言で教えて
+      - いまの差分にコミットメッセージを付けてコミットして
+      - ありがとうございます、助かりました
+    effort: low
+    guidance: Answer concisely. Change nothing beyond what was asked.
+  - name: standard
+    model: muse-spark-1.3-contributor
+    when: >-
+      Doing routine work with a decided plan over a few steps,
+      such as implementing a decided design, adding tests,
+      explaining code, or looking something up,
+      including short follow-ups that carry on that work.
+    examples:
+      - Implement this decided design
+      - Add tests for this function
+      - さっき決めた仕様どおりに実装して
+      - formatDateにうるう年のテストを1件追加して
+      - do that and open a PR
+    effort: medium
+    guidance: Follow the decided plan. Run the relevant tests before finishing.
+  - name: careful
+    model: muse-spark-1.3-contributor
+    when: >-
+      Working through an uncertain answer over several steps,
+      such as finding the cause of a failure,
+      comparing design options, reviewing a diff,
+      or sorting out vague requirements,
+      including when the message also asks to build the result.
+    examples:
+      - Investigate why this fails
+      - Review this diff
+      - npm testでsplitだけ落ちる、原因を調べて直して
+      - 設計案を複数出してトレードオフを比較して
+      - 落ちる原因を調べて
+    effort: high
+    guidance: Show cause evidence before changing code. Compare options with trade-offs.
+  - name: thorough
+    model: muse-spark-1.3-contributor
+    when: >-
+      Doing hard work where a miss is costly,
+      over many steps across the repo,
+      such as a whole-codebase audit, finding every occurrence,
+      a project-wide migration, a fundamental redesign,
+      a bug that still fails after a fix,
+      concurrency or security or data-loss work,
+      or long autonomous work.
+    examples:
+      - Audit the whole codebase for this pattern
+      - Plan the migration across the repo
+      - このリポジトリ全体をレビューしてバグや考慮漏れを洗い出して
+      - プロジェクト全体で旧APIを呼んでいる箇所を全部洗い出して
+      - リポジトリ全体を監査して
+    effort: xhigh
+    guidance: Plan first across the repo. List scope and risks before changing anything.

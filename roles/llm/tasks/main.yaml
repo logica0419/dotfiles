@@ -36,11 +36,25 @@
     - name: Install explainer skills
       ansible.builtin.command: bunx --bun skills add mizchi/explainer --skill '*' -g -a github-copilot -y
       changed_when: false
+    - name: Install browse
+      when: ansible_facts.system == "Darwin" or "microsoft" in (ansible_facts.kernel | lower)
+      ansible.builtin.command: bunx --bun @opencode/browse install -a vscode --no-modify-path --no-wait
+      changed_when: false
 
-- name: Install browse
-  when: ansible_facts.system == "Darwin" or "microsoft" in (ansible_facts.kernel | lower)
-  ansible.builtin.command: bunx --bun @opencode/browse install -y --no-modify-path --no-wait
-  changed_when: false
+- name: Deploy agent model routers
+  block:
+    - name: Create agent model routers directory
+      ansible.builtin.file:
+        path: "{{ ansible_facts.user_dir }}/.agents/model-routers"
+        state: directory
+        mode: "0700"
+    - name: Deploy agent model routers files
+      ansible.builtin.copy:
+        src: "model-routers/{{ item }}"
+        dest: "{{ ansible_facts.user_dir }}/.agents/model-routers/{{ item }}"
+        mode: "0644"
+      loop:
+        - muse-spark-effort.model-router.yaml
 
 - name: Deploy Copilot instructions
   block:
