@@ -36,11 +36,10 @@
     - name: Install explainer skills
       ansible.builtin.command: bunx --bun skills add mizchi/explainer --skill '*' -g -a github-copilot -y
       changed_when: false
-
-- name: Install browse
-  when: ansible_facts.system == "Darwin" or "microsoft" in (ansible_facts.kernel | lower)
-  ansible.builtin.command: bunx --bun @opencode/browse install -y --no-modify-path --no-wait
-  changed_when: false
+    - name: Install browse
+      when: ansible_facts.system == "Darwin" or "microsoft" in (ansible_facts.kernel | lower)
+      ansible.builtin.command: bunx --bun @opencode/browse install -y --no-modify-path --no-wait
+      changed_when: false
 
 - name: Deploy Copilot instructions
   block:
