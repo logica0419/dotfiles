@@ -68,3 +68,5 @@ workspace_repos:
     dest: contrib/its
   - repo: https://github.com/logica0419/mingo.git
     dest: contrib/mingo
+  - repo: https://github.com/logica0419/vscode.git
+    dest: contrib/vscode
