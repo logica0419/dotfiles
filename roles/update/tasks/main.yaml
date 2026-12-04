@@ -35,6 +35,8 @@
       check: uv
     - command: mise upgrade --bump
       check: mise
+    - command: browse update
+      check: browse
 
 - name: Update gh extensions
   block:
