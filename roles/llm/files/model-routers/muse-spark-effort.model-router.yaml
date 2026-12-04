@@ -7,21 +7,6 @@ guidance: |
   When a message asks for two kinds of work, send it to the route that does the heavier work, including when it also asks to find the cause first.
 switching: auto
 routes:
-  - name: quick
-    model: "opencodego/OpenCode Go/opencodego:muse-spark-1.3-contributor::session-2026-05-21-b"
-    when: >-
-      Giving a quick answer or doing a small chore
-      that needs little investigation, such as a greeting,
-      a lookup, a translation, a commit,
-      or a fully specified mechanical edit.
-    examples:
-      - Fix this typo
-      - Translate this message
-      - TypeScriptのsatisfiesって何をするものか一言で教えて
-      - いまの差分にコミットメッセージを付けてコミットして
-      - ありがとうございます、助かりました
-    effort: low
-    guidance: Answer concisely. Change nothing beyond what was asked.
   - name: standard
     model: "opencodego/OpenCode Go/opencodego:muse-spark-1.3-contributor::session-2026-05-21-b"
     when: >-
@@ -37,6 +22,21 @@ routes:
       - do that and open a PR
     effort: medium
     guidance: Follow the decided plan. Run the relevant tests before finishing.
+  - name: quick
+    model: "opencodego/OpenCode Go/opencodego:muse-spark-1.3-contributor::session-2026-05-21-b"
+    when: >-
+      Giving a quick answer or doing a small chore
+      that needs little investigation, such as a greeting,
+      a lookup, a translation, a commit,
+      or a fully specified mechanical edit.
+    examples:
+      - Fix this typo
+      - Translate this message
+      - TypeScriptのsatisfiesって何をするものか一言で教えて
+      - いまの差分にコミットメッセージを付けてコミットして
+      - ありがとうございます、助かりました
+    effort: low
+    guidance: Answer concisely. Change nothing beyond what was asked.
   - name: careful
     model: "opencodego/OpenCode Go/opencodego:muse-spark-1.3-contributor::session-2026-05-21-b"
     when: >-
