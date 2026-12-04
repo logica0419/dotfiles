@@ -10,13 +10,6 @@
     name: docker
     state: restarted
 
-- name: Reload container launch daemon
-  become: true
-  community.general.launchd:
-    name: homebrew.mxcl.container
-    enabled: true
-    state: reloaded
-
 - name: Reload socktainer launch agent
   become: false
   community.general.launchd:

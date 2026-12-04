@@ -18,17 +18,20 @@
           - krunkit
         state: absent
 
-- name: Configure container launch daemon
-  become: true
+# Login persistence relies on the socktainer LaunchAgent with --auto-start, so no root daemon is deployed.
+- name: Configure container user service
   block:
-    - name: Deploy container launchd plist
-      ansible.builtin.copy:
-        src: container.plist
-        dest: /Library/LaunchDaemons/homebrew.mxcl.container.plist
-        mode: "0644"
-      notify: Reload container launch daemon
-    - name: Flush container handler
-      ansible.builtin.meta: flush_handlers
+    - name: Start container user service
+      ansible.builtin.command: container system start --disable-kernel-install
+      become: false
+      environment:
+        PATH: "{{ check_os_brew_base_path }}/bin:{{ ansible_facts.env.PATH }}"
+      register: docker_container_start
+      until: docker_container_start.rc == 0
+      retries: 3
+      delay: 10
+      changed_when: false
+      failed_when: false
     - name: Check recommended kernel
       ansible.builtin.stat:
         path: "{{ ansible_facts.user_dir }}/Library/Application Support/com.apple.container/kernels/default.kernel-arm64"
@@ -41,28 +44,6 @@
       become: false
       environment:
         PATH: "{{ check_os_brew_base_path }}/bin:{{ ansible_facts.env.PATH }}"
-    - name: Check apiserver plist file
-      ansible.builtin.stat:
-        path: "{{ ansible_facts.user_dir }}/Library/Application Support/com.apple.container/apiserver/apiserver.plist"
-      register: docker_apiserver_plist
-      changed_when: false
-      become: false
-    - name: Check apiserver launchd job
-      ansible.builtin.command: launchctl print gui/{{ ansible_facts.user_uid }}/com.apple.container.apiserver
-      register: docker_apiserver_job
-      failed_when: false
-      changed_when: false
-      become: false
-    - name: Register apiserver launchd job
-      ansible.builtin.command:
-        argv:
-          - launchctl
-          - bootstrap
-          - gui/{{ ansible_facts.user_uid }}
-          - "{{ ansible_facts.user_dir }}/Library/Application Support/com.apple.container/apiserver/apiserver.plist"
-      when: docker_apiserver_plist.stat.exists and docker_apiserver_job.rc != 0
-      changed_when: true
-      become: false
     - name: Verify container API readiness
       ansible.builtin.command: timeout 15 container list
       environment:
