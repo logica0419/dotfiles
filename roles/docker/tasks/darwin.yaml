@@ -11,12 +11,6 @@
           - socktainer
           - wcgomes/tap/adevcontainer
         state: present
-    - name: Remove Lima packages
-      community.general.homebrew:
-        name:
-          - lima
-          - krunkit
-        state: absent
 
 # Login persistence relies on the socktainer LaunchAgent with --auto-start, so no root daemon is deployed.
 - name: Configure container user service
@@ -133,23 +127,3 @@
         src: adev-dind.j2
         dest: "{{ ansible_facts.user_dir }}/.local/bin-override/adev-dind"
         mode: "0755"
-
-- name: Remove Lima remnants
-  block:
-    - name: Check Lima Docker context
-      ansible.builtin.command: docker context inspect lima-docker
-      environment:
-        PATH: "{{ check_os_brew_base_path }}/bin:{{ ansible_facts.env.PATH }}"
-      register: docker_lima_docker_context
-      failed_when: false
-      changed_when: false
-    - name: Remove Lima Docker context
-      ansible.builtin.command: docker context rm lima-docker --force
-      environment:
-        PATH: "{{ check_os_brew_base_path }}/bin:{{ ansible_facts.env.PATH }}"
-      when: docker_lima_docker_context.rc == 0
-      changed_when: true
-    - name: Remove Lima autostart entry
-      ansible.builtin.file:
-        path: "{{ ansible_facts.user_dir }}/Library/LaunchAgents/io.lima-vm.autostart.docker.plist"
-        state: absent
