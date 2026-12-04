@@ -38,7 +38,7 @@
       changed_when: false
     - name: Install browse
       when: ansible_facts.system == "Darwin" or "microsoft" in (ansible_facts.kernel | lower)
-      ansible.builtin.command: bunx --bun @opencode/browse install -a vscode --no-modify-path --no-wait
+      ansible.builtin.command: bunx --bun @opencode/browse install -a copilot --no-modify-path --no-wait
       changed_when: false
 
 - name: Deploy agent model routers
