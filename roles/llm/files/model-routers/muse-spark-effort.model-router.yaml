@@ -2,49 +2,53 @@ version: 1
 display-name: Muse Spark Auto Effort
 description: Muse Spark 1.3 Contributor fixed, effort auto-switched per turn.
 guidance: |
-  Judge by how uncertain the right answer is and how costly a miss is, not by topic or amount of work.
-  A short message can start a long investigation.
-  When a message asks for two kinds of work, send it to the route that does the heavier work, including when it also asks to find the cause first.
+  Judge uncertainty and cost of a miss, not topic or workload.
+  Short text may start long work.
+  Two-kind work goes to the heavier route; follow-ups building settled results go to the building route.
 switching: auto
 routes:
   - name: standard
     model: "opencodego/OpenCode Go/opencodego:muse-spark-1.3-contributor::session-2026-05-21-b"
     when: >-
-      Doing routine work with a decided plan over a few steps,
-      such as implementing a decided design, adding tests,
-      explaining code, or looking something up,
-      including short follow-ups that carry on that work.
+      Routine multi-step work under a decided plan:
+      implementing an agreed design, applying a found cause,
+      adding tests, explaining code, or lookup.
+      Includes follow-ups executing settled results.
+      Excludes single-shot work needing no plan or steps.
     examples:
       - Implement this decided design
       - Add tests for this function
-      - さっき決めた仕様どおりに実装して
-      - formatDateにうるう年のテストを1件追加して
       - do that and open a PR
+      - fix it with the agreed approach
+      - さっき決めた仕様どおりに実装して
+      - 原因はわかったので直して
+      - その方針で実装して
+      - formatDateにうるう年のテストを1件追加して
     effort: medium
     guidance: Follow the decided plan. Run the relevant tests before finishing.
   - name: quick
     model: "opencodego/OpenCode Go/opencodego:muse-spark-1.3-contributor::session-2026-05-21-b"
     when: >-
-      Giving a quick answer or doing a small chore
-      that needs little investigation, such as a greeting,
-      a lookup, a translation, a commit,
-      or a fully specified mechanical edit.
+      Quick answers or small chores needing little investigation:
+      greetings, lookups, translations, commits, or specified mechanical edits.
+      Includes single-shot replies needing no investigation or steps.
     examples:
       - Fix this typo
       - Translate this message
       - TypeScriptのsatisfiesって何をするものか一言で教えて
+      - thanks, that's all
       - いまの差分にコミットメッセージを付けてコミットして
       - ありがとうございます、助かりました
+      - ありがとう、もう大丈夫です
     effort: low
     guidance: Answer concisely. Change nothing beyond what was asked.
   - name: careful
     model: "opencodego/OpenCode Go/opencodego:muse-spark-1.3-contributor::session-2026-05-21-b"
     when: >-
-      Working through an uncertain answer over several steps,
-      such as finding the cause of a failure,
-      comparing design options, reviewing a diff,
-      or sorting out vague requirements,
-      including when the message also asks to build the result.
+      Uncertain multi-step answers: finding failure causes,
+      comparing designs, reviewing diffs, or clarifying vague requirements.
+      Includes cause-plus-fix requests.
+      Excludes follow-ups only building settled causes or designs.
     examples:
       - Investigate why this fails
       - Review this diff
@@ -56,13 +60,9 @@ routes:
   - name: thorough
     model: "opencodego/OpenCode Go/opencodego:muse-spark-1.3-contributor::session-2026-05-21-b"
     when: >-
-      Doing hard work where a miss is costly,
-      over many steps across the repo,
-      such as a whole-codebase audit, finding every occurrence,
-      a project-wide migration, a fundamental redesign,
-      a bug that still fails after a fix,
-      concurrency or security or data-loss work,
-      or long autonomous work.
+      Costly-miss work over many repo-wide steps:
+      full audits, exhaustive searches, migrations, redesigns,
+      recurring failures, concurrency, security, data loss, or long autonomous work.
     examples:
       - Audit the whole codebase for this pattern
       - Plan the migration across the repo
