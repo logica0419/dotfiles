@@ -66,7 +66,7 @@ workspace_repos:
     dest: contrib/external-secrets
   - repo: https://github.com/logica0419/its.git
     dest: contrib/its
-  - repo: https://github.com/logica0419/mingo.git
+  - repo: https://github.com/bobg/mingo.git
     dest: contrib/mingo
   - repo: https://github.com/logica0419/vscode.git
     dest: contrib/vscode
