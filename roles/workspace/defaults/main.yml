@@ -54,6 +54,8 @@ workspace_repos:
     dest: contrib/drivers
   - repo: https://github.com/logica0419/kubernetes.git
     dest: contrib/kubernetes
+  - repo: https://github.com/logica0419/dranet.git
+    dest: contrib/dranet
   - repo: https://github.com/logica0419/etcd
     dest: contrib/etcd
   - repo: https://github.com/logica0419/raft
