@@ -34,3 +34,5 @@ reviews:
       instructions: "Darwin docker role is Apple Silicon only; Apple container requires arm64 and no Intel fallback is provided. Keep launchd registration simple: plist deploy with handler reload, no stale binary detection, no plist backup/restore. Registration failures are not retried in-role; rerun the playbook. Kernel install uses default.kernel-arm64 symlink existence check. Socktainer auto-creates the socktainer context via --docker-context; the explicit context task is a fallback for idempotency."
     - path: "roles/docker/handlers/main.yaml"
       instructions: "Container/socktainer reload uses launchd reloaded (unload/load). Container daemon runs as system LaunchDaemon; socktainer runs as user LaunchAgent."
+    - path: "roles/llm/tasks/main.yaml"
+      instructions: "Copilot agents deploy to ~/.copilot/agents/ and no .github/agents/ exists; suppress reviewer agent ID collision false-positives."
