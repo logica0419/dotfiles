@@ -54,6 +54,32 @@ contains() {
   grep -Eq -- "$pattern" <<< "$CMD"
 }
 
+# --- gh pr create/merge: check actual command (strip quoted strings to avoid message/body false-positives) ---
+CMD_STRIPPED=$(printf '%s' "$CMD" | sed -E 's/"[^"]*"//g; s/'\''[^'\'']*'\''//g')
+contains_stripped() {
+  local pattern="$1"
+  grep -Eq -- "$pattern" <<< "$CMD_STRIPPED"
+}
+if contains_stripped 'gh[[:space:]]+pr[[:space:]]+create'; then
+  if ! contains '--base'; then
+    deny 'Blocked: gh pr create missing --base. Required: gh pr create --base main --head <branch> --title ... --body ... via git-commit-and-pr skill.'
+  fi
+  if ! contains '--head'; then
+    deny 'Blocked: gh pr create missing --head. Required: gh pr create --base main --head <branch> --title ... --body ... via git-commit-and-pr skill.'
+  fi
+  allow
+fi
+
+if contains_stripped 'gh[[:space:]]+pr[[:space:]]+merge'; then
+  if contains '--squash'; then
+    deny 'Blocked: gh pr merge --squash is not allowed. Only --auto --merge is allowed via git-commit-and-pr skill.'
+  fi
+  if contains '--auto' && contains '--merge'; then
+    allow
+  fi
+  deny 'Blocked: gh pr merge only allowed as gh pr merge <n> --auto --merge via git-commit-and-pr skill.'
+fi
+
 # --- git commit: require -s/-S, deny -a/--all ---
 if contains 'git[[:space:]]+commit'; then
   if has_short_flag "a" || has_long_flag "all"; then
@@ -79,27 +105,6 @@ if contains 'git[[:space:]]+push'; then
   deny 'Blocked: git push only allowed as git push -u origin <branch> via git-commit-and-pr skill on explicit request.'
 fi
 
-# --- gh pr create: require --base and --head ---
-if contains 'gh[[:space:]]+pr[[:space:]]+create'; then
-  if ! contains '--base'; then
-    deny 'Blocked: gh pr create missing --base. Required: gh pr create --base main --head <branch> --title ... --body ... via git-commit-and-pr skill.'
-  fi
-  if ! contains '--head'; then
-    deny 'Blocked: gh pr create missing --head. Required: gh pr create --base main --head <branch> --title ... --body ... via git-commit-and-pr skill.'
-  fi
-  allow
-fi
-
-# --- gh pr merge: only --auto --merge, deny --squash ---
-if contains 'gh[[:space:]]+pr[[:space:]]+merge'; then
-  if contains '--squash'; then
-    deny 'Blocked: gh pr merge --squash is not allowed. Only --auto --merge is allowed via git-commit-and-pr skill.'
-  fi
-  if contains '--auto' && contains '--merge'; then
-    allow
-  fi
-  deny 'Blocked: gh pr merge only allowed as gh pr merge <n> --auto --merge via git-commit-and-pr skill.'
-fi
 
 # Default allow
 allow
