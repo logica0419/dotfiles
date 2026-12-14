@@ -374,7 +374,7 @@ if [ -z "$managed_name" ] && [ "$cmd" = "up" ]; then
     backup="$(mktemp /tmp/adev-dind.XXXXXX)"
     cp "$cfg_path" "$backup"
     tmp_stripped="$(mktemp /tmp/adev-dind.XXXXXX)"
-    jq 'del(.onCreateCommand, .updateContentCommand, .postCreateCommand, .postStartCommand, .postAttachCommand) | .containerEnv = ((.remoteEnv // {}) + (.containerEnv // {})) | del(.remoteEnv)' "$backup" > "$tmp_stripped"
+    jq 'del(.onCreateCommand, .updateContentCommand, .postCreateCommand, .postStartCommand, .postAttachCommand) | .containerEnv = ((.remoteEnv // {}) + (.containerEnv // {})) | del(.remoteEnv) | if .runArgs and (.runArgs | type == "array") then .runArgs |= (reduce .[] as $item ([[], false]; if .[1] then [.[0], false] elif $item == "--name" or ($item | startswith("--name=")) then [.[0], true] else [.[0] + [$item], false] end) | .[0]) | if .runArgs | length == 0 then del(.runArgs) else . end else . end' "$backup" > "$tmp_stripped"
     cp "$tmp_stripped" "$cfg_path"
     rm -f "$tmp_stripped"
     # Restore the original config even when the build fails.
