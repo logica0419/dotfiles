@@ -55,7 +55,7 @@ contains() {
 }
 
 # --- git commit: require -s/-S, deny -a/--all ---
-if contains 'git[[:space:]]+.*commit'; then
+if contains 'git[[:space:]]+commit'; then
   if has_short_flag "a" || has_long_flag "all"; then
     deny 'Blocked: git commit with -a/--all (implicit staging / Smart Commit) is not allowed. Stage explicitly with git add and commit without -a. Required: git commit -s -S -m "..." via git-commit-and-pr skill.'
   fi
@@ -69,7 +69,7 @@ if contains 'git[[:space:]]+.*commit'; then
 fi
 
 # --- git push: only allow `git push -u origin <branch>`, deny --force ---
-if contains 'git[[:space:]]+.*push'; then
+if contains 'git[[:space:]]+push'; then
   if contains '--force'; then
     deny 'Blocked: git push with --force is not allowed. Only git push -u origin <branch> is allowed via git-commit-and-pr skill on explicit request.'
   fi
