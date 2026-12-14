@@ -4,7 +4,7 @@
     "preToolUse": [
       {
         "type": "command",
-        "command": "{{ ansible_facts.user_dir }}/.copilot/hooks/git-safety.sh",
+        "command": {{ (ansible_facts.user_dir ~ '/.copilot/hooks/git-safety.sh') | quote | to_json }},
         "timeoutSec": 5
       }
     ]
