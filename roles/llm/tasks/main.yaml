@@ -56,6 +56,23 @@
       loop:
         - muse-spark-effort.model-router.yaml
 
+- name: Deploy Copilot agents
+  block:
+    - name: Create Copilot agents directory
+      ansible.builtin.file:
+        path: "{{ ansible_facts.user_dir }}/.copilot/agents"
+        state: directory
+        mode: "0700"
+    - name: Deploy Copilot agents files
+      ansible.builtin.copy:
+        src: "agents/{{ item }}"
+        dest: "{{ ansible_facts.user_dir }}/.copilot/agents/{{ item }}"
+        mode: "0644"
+      loop:
+        - orchestrator.agent.md
+        - executor.agent.md
+        - reviewer.agent.md
+
 - name: Deploy Copilot instructions
   block:
     - name: Create Copilot instructions directories
