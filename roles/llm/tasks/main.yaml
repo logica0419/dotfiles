@@ -111,3 +111,21 @@
         - report-style.instructions.md
         - upstream-issue.instructions.md
         - propose-before-bulk-change.instructions.md
+
+- name: Deploy Copilot hooks
+  block:
+    - name: Create Copilot hooks directory
+      ansible.builtin.file:
+        path: "{{ ansible_facts.user_dir }}/.copilot/hooks"
+        state: directory
+        mode: "0700"
+    - name: Deploy Copilot git-safety hook script
+      ansible.builtin.copy:
+        src: "hooks/git-safety.sh"
+        dest: "{{ ansible_facts.user_dir }}/.copilot/hooks/git-safety.sh"
+        mode: "0700"
+    - name: Deploy Copilot git-safety hook config
+      ansible.builtin.copy:
+        src: "hooks/git-safety.json"
+        dest: "{{ ansible_facts.user_dir }}/.copilot/hooks/git-safety.json"
+        mode: "0600"
