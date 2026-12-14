@@ -1,6 +1,6 @@
 version: 1
 display-name: Muse Spark Auto Effort
-description: Muse Spark 1.2 execution and 1.3 judgment split, effort auto-switched per turn.
+description: Muse Spark 1.3 Contributor fixed, effort auto-switched per turn.
 guidance: |
   Judge uncertainty and cost of a miss, not topic or workload.
   Short text may start long work.
@@ -9,7 +9,7 @@ guidance: |
 switching: auto
 routes:
   - name: standard
-    model: opencodego/muse-spark-1.2-contributor
+    model: opencodego/muse-spark-1.3-contributor
     when: >-
       Routine multi-step work under a decided plan:
       implementing an agreed design, applying a found cause,
@@ -31,7 +31,7 @@ routes:
     effort: medium
     guidance: Follow the decided plan. Run the relevant tests before finishing. Never reply with intent alone; run tools and return evidence in the same turn.
   - name: quick
-    model: opencodego/muse-spark-1.2-contributor
+    model: opencodego/muse-spark-1.3-contributor
     when: >-
       Quick answers or small chores needing little investigation:
       greetings, lookups, translations, commits, or specified mechanical edits.
