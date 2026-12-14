@@ -39,23 +39,24 @@ allow() {
   exit 0
 }
 
+# Strip quoted strings to avoid matching text inside arguments (e.g. git log --grep='git commit')
+CMD_STRIPPED=$(printf '%s' "$CMD" | sed -E 's/"[^"]*"//g; s/'\''[^'\'']*'\''//g')
+
 has_short_flag() {
   local flag="$1"
-  grep -Eq -- "(^|[[:space:]])-[A-Za-z]*${flag}[A-Za-z]*([[:space:]]|$)" <<< "$CMD"
+  grep -Eq -- "(^|[[:space:]])-[A-Za-z]*${flag}[A-Za-z]*([[:space:]]|$)" <<< "$CMD_STRIPPED"
 }
 
 has_long_flag() {
   local flag="$1"
-  grep -Eq -- "[[:space:]]--${flag}([[:space:]]|=|$)" <<< "$CMD"
+  grep -Eq -- "[[:space:]]--${flag}([[:space:]]|=|$)" <<< "$CMD_STRIPPED"
 }
 
 contains() {
   local pattern="$1"
-  grep -Eq -- "$pattern" <<< "$CMD"
+  grep -Eq -- "$pattern" <<< "$CMD_STRIPPED"
 }
 
-# --- gh pr create/merge: check actual command (strip quoted strings to avoid message/body false-positives) ---
-CMD_STRIPPED=$(printf '%s' "$CMD" | sed -E 's/"[^"]*"//g; s/'\''[^'\'']*'\''//g')
 contains_stripped() {
   local pattern="$1"
   grep -Eq -- "$pattern" <<< "$CMD_STRIPPED"
