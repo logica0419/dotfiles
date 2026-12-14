@@ -125,7 +125,7 @@
         dest: "{{ ansible_facts.user_dir }}/.copilot/hooks/git-safety.sh"
         mode: "0700"
     - name: Deploy Copilot git-safety hook config
-      ansible.builtin.copy:
-        src: "hooks/git-safety.json"
+      ansible.builtin.template:
+        src: "hooks/git-safety.json.j2"
         dest: "{{ ansible_facts.user_dir }}/.copilot/hooks/git-safety.json"
         mode: "0600"
