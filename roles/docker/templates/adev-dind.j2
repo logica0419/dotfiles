@@ -103,12 +103,12 @@ workspace="$(cd "$workspace" 2>/dev/null && pwd || printf '%s' "$workspace")"
 
 # Find the adevcontainer-managed container for the workspace.
 find_managed() {
-  adevcontainer list --json 2>/dev/null | jq -r --arg ws "$workspace" '.[] | select(.labels["devcontainer.local_folder"] == $ws) | .name // empty' | head -n 1
+  adevcontainer list --json 2>/dev/null | jq -r --arg ws "$workspace" '.[] | select(.labels["devcontainer.local_folder"] | ascii_downcase == ($ws | ascii_downcase)) | .name // empty' | head -n 1
 }
 
 # Find the DinD host for the workspace via its label.
 find_dind() {
-  container list --all --format json 2>/dev/null | jq -r --arg ws "$workspace" '.[] | select(.configuration.labels["dev.adev-dind.workspace"] == $ws) | (.configuration.id // .id // empty)' | head -n 1
+  container list --all --format json 2>/dev/null | jq -r --arg ws "$workspace" '.[] | select(.configuration.labels["dev.adev-dind.workspace"] | ascii_downcase == ($ws | ascii_downcase)) | (.configuration.id // .id // empty)' | head -n 1
 }
 
 # Print the image reference of a runtime container, or fail when missing.
@@ -239,9 +239,9 @@ case "$cmd" in
   list)
     require_no_extra
     if [ "$json_output" = "1" ]; then
-      container list --all --format json 2>/dev/null | jq -c --arg ws "$workspace" --arg name "$dind_name" --argjson scoped "$workspace_explicit" '[.[] | select(.configuration.labels["dev.adev-dind.workspace"] != null) | {name: (.configuration.id // .id), state: (.status.state // "unknown"), workspace: .configuration.labels["dev.adev-dind.workspace"], image: .configuration.image.reference} | select((($name == "") or (.name == $name)) and (($scoped == 0) or (.workspace == $ws)))]'
+      container list --all --format json 2>/dev/null | jq -c --arg ws "$workspace" --arg name "$dind_name" --argjson scoped "$workspace_explicit" '[.[] | select(.configuration.labels["dev.adev-dind.workspace"] != null) | {name: (.configuration.id // .id), state: (.status.state // "unknown"), workspace: .configuration.labels["dev.adev-dind.workspace"], image: .configuration.image.reference} | select((($name == "") or (.name == $name)) and (($scoped == 0) or ((.workspace | ascii_downcase) == ($ws | ascii_downcase))))]'
     else
-      rows="$(container list --all --format json 2>/dev/null | jq -r --arg ws "$workspace" --arg name "$dind_name" --argjson scoped "$workspace_explicit" '.[] | select(.configuration.labels["dev.adev-dind.workspace"] != null) | {name: (.configuration.id // .id), state: (.status.state // "unknown"), workspace: .configuration.labels["dev.adev-dind.workspace"]} | select((($name == "") or (.name == $name)) and (($scoped == 0) or (.workspace == $ws))) | "\(.name)\t\(.state)\t\(.workspace)"')"
+      rows="$(container list --all --format json 2>/dev/null | jq -r --arg ws "$workspace" --arg name "$dind_name" --argjson scoped "$workspace_explicit" '.[] | select(.configuration.labels["dev.adev-dind.workspace"] != null) | {name: (.configuration.id // .id), state: (.status.state // "unknown"), workspace: .configuration.labels["dev.adev-dind.workspace"]} | select((($name == "") or (.name == $name)) and (($scoped == 0) or ((.workspace | ascii_downcase) == ($ws | ascii_downcase)))) | "\(.name)\t\(.state)\t\(.workspace)"')"
       if [ -n "$rows" ]; then
         printf '%-30s %-10s %s\n' NAME STATE WORKSPACE
         printf '%s\n' "$rows" | while IFS="$(printf '\t')" read -r list_name list_state list_ws; do
@@ -439,7 +439,7 @@ container run -d --name "$dind_name" \
   -v "${workspace}:/workspaces/$(basename "$workspace")" \
   -v "$HOME/.socktainer/container.sock:/var/run/docker.sock" \
   ${env_args[@]+"${env_args[@]}"} \
-  ${extra[@]+"${extra[@]}"} "$image"
+  ${extra[@]+"${extra[@]}"} "$image" sleep infinity
 
 # Replay suppressed hooks in the guest where docker works.
 if [ "$cmd" = "up" ]; then
