@@ -35,8 +35,16 @@
       check: uv
     - command: mise upgrade --bump
       check: mise
-    - command: browse update
-      check: browse
+
+- name: Update browse
+  ansible.builtin.shell:
+    executable: /bin/bash
+    cmd: |
+      if command -v browse >/dev/null 2>&1; then
+        browse update
+      fi
+  changed_when: false
+  when: ansible_facts.system == "Darwin" or "microsoft" in (ansible_facts.kernel | lower)
 
 - name: Update gh extensions
   block:
