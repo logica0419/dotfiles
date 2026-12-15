@@ -1,6 +1,6 @@
 ---
 name: git-commit-and-pr
-description: Commit changes and create a PR. Use when the user asks to commit, push, or create a PR.
+description: Use when committing, pushing, pushing a branch, creating a PR, opening a PR, or handling git commit/push/PR/create PR/push branch workflows.
 ---
 
 # Git Commit & PR
@@ -10,7 +10,7 @@ Only run on explicit request.
 1. Merged branch PR → run `cleanup-merged-branch` first.
 2. On `main` → devise branch from the changes; ask for confirmation only if the user does not specify the current branch in their request. Otherwise confirm current branch.
 3. One commit per focused change (feature/fix/refactor/move/asset/chore), imperative, no prefix — split the different-meaning changes of one file into their own commits. Within a refactor, split by the unit a reviewer would revert (per package or module), keep a cross-cutting rename in its own trailing commit, and verify each commit builds on its own. Commit production code and its tests as separate commits.
-4. Match VS Code git behavior: `-s` (`git.alwaysSignOff`), `-S` (`commit.enableCommitSigning`, `commit.gpgsign=true`, `gpg.format=ssh`, `user.signingkey`). Stage explicitly; no Smart Commit (`git.enableSmartCommit`).
+4. MUST match VS Code git behavior: `-s` (`git.alwaysSignOff`), `-S` (`commit.enableCommitSigning`, `commit.gpgsign=true`, `gpg.format=ssh`, `user.signingkey`). Stage explicitly; no Smart Commit (`git.enableSmartCommit`).
 5. Commit; stop here without explicit push request. When a file is held back, say so and name what the tree depends on it for.
 6. Push only on explicit request (`git push -u origin <branch>`); on failure or invalid branch → error. If the branch name is invalid, respond with an error message indicating the branch name is not recognized and suggest valid branch names.
 7. PR (only on explicit `create PR` etc.):
