@@ -1,0 +1,63 @@
+---
+- name: Clone thunderbird-mcp repository
+  ansible.builtin.git: # noqa: latest
+    repo: https://github.com/TKasperczyk/thunderbird-mcp.git
+    dest: "{{ ansible_facts.user_dir }}/.local/share/thunderbird-mcp"
+
+- name: Install thunderbird-mcp extension
+  block:
+    - name: Get Thunderbird default-release profile
+      ansible.builtin.find:
+        paths: "{{ ansible_facts.user_dir }}/Library/Thunderbird/Profiles"
+        patterns: "*default-release*"
+        file_type: directory
+      register: llm_thunderbird_profiles
+    - name: Check thunderbird-mcp extension source
+      ansible.builtin.stat:
+        path: "{{ ansible_facts.user_dir }}/.local/share/thunderbird-mcp/dist/thunderbird-mcp.xpi"
+      register: llm_thunderbird_mcp_xpi
+    - name: Create Thunderbird extensions directory
+      ansible.builtin.file:
+        path: "{{ llm_thunderbird_profiles.files[0].path }}/extensions"
+        state: directory
+        mode: "0755"
+      when: llm_thunderbird_profiles.matched > 0
+    - name: Deploy thunderbird-mcp extension
+      ansible.builtin.copy:
+        src: "{{ ansible_facts.user_dir }}/.local/share/thunderbird-mcp/dist/thunderbird-mcp.xpi"
+        dest: "{{ llm_thunderbird_profiles.files[0].path }}/extensions/thunderbird-mcp@tkasperczyk.dev.xpi"
+        mode: "0644"
+        remote_src: true
+      when: >-
+        llm_thunderbird_profiles.matched > 0
+        and (llm_thunderbird_mcp_xpi.stat.exists or not ansible_check_mode)
+
+- name: Configure Thunderbird MCP server
+  block:
+    - name: Read Copilot MCP config
+      ansible.builtin.slurp:
+        src: "{{ ansible_facts.user_dir }}/.copilot/mcp-config.json"
+      register: llm_mcp_config
+      failed_when: false
+    - name: Deploy Thunderbird MCP server config
+      ansible.builtin.copy:
+        content: >-
+          {{
+            ((llm_mcp_config.content | default('', true) | b64decode | default('{}', true)) | from_json)
+            | combine(
+                {
+                  'mcpServers': {
+                    'thunderbird-mail': {
+                      'type': 'local',
+                      'command': ansible_facts.user_dir + '/.local/share/mise/shims/node',
+                      'args': [ansible_facts.user_dir + '/.local/share/thunderbird-mcp/mcp-bridge.cjs'],
+                      'tools': ['*']
+                    }
+                  }
+                },
+                recursive=True
+              )
+            | to_nice_json
+          }}
+        dest: "{{ ansible_facts.user_dir }}/.copilot/mcp-config.json"
+        mode: "0600"

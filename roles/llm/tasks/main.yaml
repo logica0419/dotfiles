@@ -112,3 +112,7 @@
         src: "hooks/git-safety.json.j2"
         dest: "{{ ansible_facts.user_dir }}/.copilot/hooks/git-safety.json"
         mode: "0600"
+
+- name: Include Darwin-specific tasks
+  when: ansible_facts.system == "Darwin"
+  ansible.builtin.include_tasks: "{{ ansible_facts.system | lower }}.yaml"
